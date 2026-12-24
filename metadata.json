@@ -1,0 +1,6 @@
+{
+  "name": "Gramin TV Admin",
+  "description": "Professional IPTV Administration Panel for Gramin TV",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

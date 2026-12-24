@@ -1,0 +1,53 @@
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Basic auth requirement: user must be signed in (anonymously or otherwise)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Allow authenticated users to read and write to all management collections
+    match /users/{userId} {
+      allow read, write: if isAuthenticated();
+    }
+    match /admins/{adminId} {
+      allow read, write: if isAuthenticated();
+    }
+    match /transactions/{transactionId} {
+      allow read, write: if isAuthenticated();
+    }
+    match /channels/{channelId} {
+      allow read, write: if isAuthenticated();
+    }
+    match /categories/{categoryId} {
+      allow read, write: if isAuthenticated();
+    }
+    match /packages/{packageId} {
+      allow read, write: if isAuthenticated();
+    }
+    match /apps/{appId} {
+      allow read, write, delete: if isAuthenticated();
+    }
+    match /notices/{noticeId} {
+      allow read, write, delete: if isAuthenticated();
+    }
+    match /playlists/{playlistId} {
+      allow read, write: if isAuthenticated();
+    }
+    match /apk_files/{fileId} {
+      allow read, write, delete: if isAuthenticated();
+      match /chunks/{chunkId} {
+        allow read, write, delete: if isAuthenticated();
+      }
+    }
+    match /settings/{settingId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // Fallback for any other paths
+    match /{document=**} {
+      allow read, write: if isAuthenticated();
+    }
+  }
+}

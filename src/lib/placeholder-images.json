@@ -1,0 +1,16 @@
+{
+  "placeholderImages": [
+    {
+      "id": "logo",
+      "description": "Gramin TV Logo",
+      "imageUrl": "https://i.postimg.cc/KjP8wrs7/gramin-tv.png",
+      "imageHint": "television logo"
+    },
+    {
+      "id": "dashboard-hero",
+      "description": "Gramin TV Dashboard Background",
+      "imageUrl": "https://picsum.photos/seed/gramin-bg/1200/400",
+      "imageHint": "landscape broadcast"
+    }
+  ]
+}

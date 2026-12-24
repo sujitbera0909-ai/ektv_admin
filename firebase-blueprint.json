@@ -1,0 +1,162 @@
+
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "IPTV User record tracking MAC address and subscription status",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "macAddress": { "type": "string" },
+        "stbId": { "type": "string", "description": "Manual STB ID assigned by Super Admin" },
+        "status": { "type": "string", "enum": ["PENDING", "ACTIVE", "EXPIRED", "DENIED"] },
+        "expiryDate": { "type": "string", "format": "date" },
+        "packageId": { "type": "string" },
+        "packageName": { "type": "string" },
+        "resellerId": { "type": "string" },
+        "resellerName": { "type": "string" },
+        "partnerCode": { "type": "string" },
+        "adminId": { "type": "string" },
+        "adminName": { "type": "string" },
+        "adminPartnerCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastActive": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "macAddress", "status"]
+    },
+    "Admin": {
+      "title": "Staff Account",
+      "description": "System access records for Super Admins, Admins, and Resellers",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string" },
+        "password": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "ADMIN", "RESELLER"] },
+        "partnerCode": { "type": "string" },
+        "balance": { "type": "number" },
+        "phone": { "type": "string", "description": "Reseller phone number for SMS notifications" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "App": {
+      "title": "Application",
+      "description": "Downloadable staff tools and uploaded APKs",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "downloadUrl": { "type": "string" },
+        "fileName": { "type": "string" },
+        "fileSize": { "type": "number" },
+        "versionName": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["UPLOADED", "LINK"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "Global system notification broadcast",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Balance ledger for resellers",
+      "type": "object",
+      "properties": {
+        "resellerId": { "type": "string" },
+        "resellerName": { "type": "string" },
+        "type": { "type": "string", "enum": ["CREDIT", "DEBIT"] },
+        "amount": { "type": "number" },
+        "description": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Channel": {
+      "title": "Channel",
+      "description": "Stream channel details and sources",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "epgUrl": { "type": "string", "description": "Link to the Electronic Program Guide for this channel" },
+        "categoryId": { "type": "string" },
+        "category": { "type": "string" },
+        "channelNumber": { "type": "number" },
+        "description": { "type": "string" },
+        "player": { "type": "string", "enum": ["shaka", "vlc", "expo"] },
+        "watermarkEnabled": { "type": "boolean", "description": "Enable or disable watermark overlay for this channel" },
+        "playlistId": { "type": "string" },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "url": { "type": "string" },
+              "type": { "type": "string", "enum": ["hls", "dash", "m3u8", "ts"] },
+              "userAgent": { "type": "string" },
+              "headers": { "type": "object" },
+              "drm": {
+                "type": "object",
+                "properties": {
+                  "kid": { "type": "string" },
+                  "key": { "type": "string" },
+                  "licenseUrl": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "WatermarkSetting": {
+      "title": "Watermark Setting",
+      "description": "Global watermark ON/OFF configuration stored in Firestore",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "description": "Global master watermark switch (true = ON, false = OFF)" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled"]
+    }
+  },
+  "auth": {
+    "providers": ["anonymous"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and subscription data"
+    },
+    "/admins/{adminId}": {
+      "schema": "Admin",
+      "description": "Staff and Management accounts"
+    },
+    "/apps/{appId}": {
+      "schema": "App",
+      "description": "Downloadable staff apps"
+    },
+    "/notices/{noticeId}": {
+      "schema": "Notice",
+      "description": "Global broadcasts"
+    },
+    "/channels/{channelId}": {
+      "schema": "Channel",
+      "description": "IPTV channel documents including per-channel watermarkEnabled boolean"
+    },
+    "/playlists/{playlistId}": {
+      "description": "Playlist sources and embedded externalChannels with watermarkEnabled boolean"
+    },
+    "/settings/{settingId}": {
+      "schema": "WatermarkSetting",
+      "description": "Global app settings including settings/watermark master toggle"
+    }
+  }
+}

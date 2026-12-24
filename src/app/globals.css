@@ -1,0 +1,164 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root,
+  :root.light,
+  .light,
+  [data-theme="light"] {
+    --background: 220 14% 96%; /* #f3f5f8 calm neutral workspace */
+    --foreground: 222 47% 11%; /* #0f172a crisp ink */
+    --card: 0 0% 100%; /* #ffffff clean surface */
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 221 76% 48%; /* #1d5fd6 restrained corporate blue */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 92%; /* #e8ecf1 subtle hover surface */
+    --secondary-foreground: 222 47% 15%;
+    --muted: 220 14% 93%;
+    --muted-foreground: 215 16% 42%; /* #5a677d readable secondary text */
+    --accent: 220 14% 92%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 13% 87%; /* #d9dfe7 crisp hairline divider */
+    --input: 220 13% 84%;
+    --ring: 221 76% 48%;
+    --radius: 0.5rem;
+    --theme-color: #1d5fd6;
+    --theme-rgb: 29, 95, 214;
+
+    /* Sidebar */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 221 76% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 14% 94%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 220 13% 89%;
+    --sidebar-ring: 221 76% 48%;
+  }
+
+  :root.dark,
+  .dark,
+  [data-theme="dark"] {
+    --background: 222 24% 8%; /* #0f131a calm dark slate */
+    --foreground: 210 20% 96%; /* #f3f5f8 */
+    --card: 222 22% 11%; /* #161b24 flat dark surface */
+    --card-foreground: 210 20% 96%;
+    --popover: 222 22% 12%;
+    --popover-foreground: 210 20% 96%;
+    --primary: 217 85% 60%; /* #4287f5 clean blue */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 18% 16%; /* #222834 */
+    --secondary-foreground: 210 20% 96%;
+    --muted: 220 18% 15%;
+    --muted-foreground: 215 14% 64%;
+    --accent: 220 18% 17%;
+    --accent-foreground: 210 20% 96%;
+    --destructive: 0 68% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 16% 20%; /* #2b3240 clean hairline */
+    --input: 220 16% 23%;
+    --ring: 217 85% 60%;
+    --radius: 0.5rem;
+    --theme-color: #4287f5;
+    --theme-rgb: 66, 135, 245;
+
+    /* Sidebar */
+    --sidebar-background: 222 24% 9%;
+    --sidebar-foreground: 210 20% 95%;
+    --sidebar-primary: 217 85% 60%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 18% 15%;
+    --sidebar-accent-foreground: 210 20% 98%;
+    --sidebar-border: 220 16% 17%;
+    --sidebar-ring: 217 85% 60%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  *, *::before, *::after {
+    -webkit-user-select: auto;
+    user-select: auto;
+  }
+
+  p, span, h1, h2, h3, h4, h5, h6, table, tr, td, th, input, textarea, code, pre, label, div {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  button, [role="button"], input[type="checkbox"], input[type="radio"], svg {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body antialiased overflow-x-hidden transition-colors duration-150;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Flat, clean SaaS card surface (replaces heavy glassmorphism & glow shadows) */
+  .glass-card {
+    @apply bg-card border border-border shadow-sm text-card-foreground transition-colors duration-150;
+  }
+
+  /* Solid clean sidebar surface */
+  .saas-sidebar,
+  .glass-sidebar {
+    background: hsl(var(--sidebar-background));
+    border-right: 1px solid hsl(var(--sidebar-border));
+  }
+
+  /* Subtle contrast protection for legacy text-white classes in light mode */
+  :root:not(.dark) .text-white:not(.keep-white):not([class*="bg-destructive"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-purple"]):not([class*="bg-indigo"]):not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-primary"]):not([class*="bg-slate-9"]):not([class*="bg-zinc-9"]),
+  .light .text-white:not(.keep-white):not([class*="bg-destructive"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-purple"]):not([class*="bg-indigo"]):not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-primary"]):not([class*="bg-slate-9"]):not([class*="bg-zinc-9"]),
+  [data-theme="light"] .text-white:not(.keep-white):not([class*="bg-destructive"]):not([class*="bg-rose"]):not([class*="bg-red"]):not([class*="bg-purple"]):not([class*="bg-indigo"]):not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-primary"]):not([class*="bg-slate-9"]):not([class*="bg-zinc-9"]) {
+    color: hsl(var(--foreground));
+  }
+
+  :root:not(.dark) .bg-black\/40:not([data-sidebar="sidebar"] *),
+  .light .bg-black\/40:not([data-sidebar="sidebar"] *),
+  :root:not(.dark) .bg-black\/60:not([data-sidebar="sidebar"] *),
+  .light .bg-black\/60:not([data-sidebar="sidebar"] *) {
+    background-color: hsl(var(--secondary));
+  }
+
+  :root:not(.dark) .bg-white\/5:not([data-sidebar="sidebar"] *),
+  .light .bg-white\/5:not([data-sidebar="sidebar"] *) {
+    background-color: hsl(var(--secondary));
+  }
+
+  /* Clean subtle scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
+}
+
+.animate-float {
+  animation: none;
+}
+
+.sidebar-content, .sidebar-header, .sidebar-footer {
+  @apply bg-transparent !important;
+}
