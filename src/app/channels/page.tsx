@@ -97,6 +97,7 @@ export default function ChannelsPage() {
   // Filter & Watermark state
   const [streamFilter, setStreamFilter] = useState<"ALL" | "TS" | "WM_ON" | "WM_OFF">("ALL");
   const [togglingWatermarkIds, setTogglingWatermarkIds] = useState<Record<string, boolean>>({});
+  const [togglingSourceWmKeys, setTogglingSourceWmKeys] = useState<Record<string, boolean>>({});
   const [isBulkUpdatingWatermark, setIsBulkUpdatingWatermark] = useState(false);
   const [globalWatermarkEnabled, setGlobalWatermarkEnabled] = useState(false);
   const [globalWatermarkExists, setGlobalWatermarkExists] = useState(false);
@@ -112,7 +113,7 @@ export default function ChannelsPage() {
   const [description, setDescription] = useState("");
   const [player, setPlayer] = useState<'shaka' | 'vlc' | 'expo'>('shaka');
   const [watermarkEnabled, setWatermarkEnabled] = useState(false);
-  const [sources, setSources] = useState<ChannelSource[]>([{ name: "Server 1", url: "", type: "hls", mimeType: "application/x-mpegURL" }]);
+  const [sources, setSources] = useState<ChannelSource[]>([{ name: "Server 1", url: "", type: "hls", mimeType: "application/x-mpegURL", watermarkEnabled: false }]);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isM3uModalOpen, setIsM3uModalOpen] = useState(false);
   const [isCopiedM3u, setIsCopiedM3u] = useState(false);
@@ -284,7 +285,8 @@ export default function ChannelsPage() {
           name: (src.name || "").trim() || `Server ${idx + 1}`,
           url: urlClean,
           type: isDash ? 'dash' : (isTs ? 'ts' : (src.type || 'hls')),
-          mimeType: finalMime
+          mimeType: finalMime,
+          watermarkEnabled: Boolean(src.watermarkEnabled)
         };
 
         if (src.userAgent && src.userAgent.trim()) {
@@ -486,6 +488,48 @@ export default function ChannelsPage() {
     }
   };
 
+  const handleToggleSourceWatermark = async (
+    channel: Channel,
+    sourceIdx: number,
+    nextEnabled: boolean
+  ) => {
+    const key = `${channel.id}:${sourceIdx}`;
+    setTogglingSourceWmKeys((prev) => ({ ...prev, [key]: true }));
+    const updatedSources = (channel.sources || []).map((s, idx) =>
+      idx === sourceIdx ? { ...s, watermarkEnabled: nextEnabled } : s
+    );
+    try {
+      await updateDoc(doc(db, "channels", channel.id), {
+        sources: updatedSources,
+      });
+      const sourceLabel = channel.sources?.[sourceIdx]?.name || `Server ${sourceIdx + 1}`;
+      toast({
+        title: nextEnabled ? "Source Watermark ON" : "Source Watermark OFF",
+        description: `${channel.name} · ${sourceLabel} watermark ${nextEnabled ? "enabled" : "disabled"}.`,
+      });
+    } catch {
+      errorEmitter.emit(
+        "permission-error",
+        new FirestorePermissionError({
+          path: `channels/${channel.id}`,
+          operation: "update",
+          requestResourceData: { sources: updatedSources },
+        })
+      );
+      toast({
+        variant: "destructive",
+        title: "Update Failed",
+        description: `Could not update watermark for source ${sourceIdx + 1}.`,
+      });
+    } finally {
+      setTogglingSourceWmKeys((prev) => {
+        const copy = { ...prev };
+        delete copy[key];
+        return copy;
+      });
+    }
+  };
+
   const handleBulkWatermark = async (targets: Channel[], nextEnabled: boolean) => {
     if (targets.length === 0) return;
     setIsBulkUpdatingWatermark(true);
@@ -549,9 +593,13 @@ export default function ChannelsPage() {
   };
 
   const handleSyncMissingWatermarkToFirebase = async () => {
-    const missing = channels.filter((c) => typeof c.watermarkEnabled !== "boolean");
+    const missing = channels.filter(
+      (c) =>
+        typeof c.watermarkEnabled !== "boolean" ||
+        (c.sources || []).some((s) => typeof s.watermarkEnabled !== "boolean")
+    );
     if (missing.length === 0 && globalWatermarkExists) {
-      toast({ title: "Already Synced", description: "All channels already have watermarkEnabled in Firebase." });
+      toast({ title: "Already Synced", description: "All channels and sources already have watermarkEnabled in Firebase." });
       return;
     }
     setIsSyncingWatermarkFields(true);
@@ -567,14 +615,22 @@ export default function ChannelsPage() {
       for (let i = 0; i < missing.length; i += chunkSize) {
         const batch = writeBatch(db);
         missing.slice(i, i + chunkSize).forEach((ch) => {
-          batch.update(doc(db, "channels", ch.id), { watermarkEnabled: false });
+          const channelWm = typeof ch.watermarkEnabled === "boolean" ? ch.watermarkEnabled : false;
+          const syncedSources = (ch.sources || []).map((s) => ({
+            ...s,
+            watermarkEnabled: typeof s.watermarkEnabled === "boolean" ? s.watermarkEnabled : channelWm,
+          }));
+          batch.update(doc(db, "channels", ch.id), {
+            watermarkEnabled: channelWm,
+            ...(syncedSources.length > 0 ? { sources: syncedSources } : {}),
+          });
         });
         await batch.commit();
       }
       toast({
         title: "Synced to Firebase",
         description: missing.length > 0
-          ? `Added watermarkEnabled field to ${missing.length} channel(s) and ensured settings/watermark.`
+          ? `Added watermarkEnabled field to ${missing.length} channel(s) and their sources.`
           : "Created settings/watermark in Firebase.",
       });
     } catch {
@@ -611,7 +667,7 @@ export default function ChannelsPage() {
     setDescription("");
     setPlayer('shaka');
     setWatermarkEnabled(false);
-    setSources([{ name: "Server 1", url: "", type: "hls", mimeType: "application/x-mpegURL" }]);
+    setSources([{ name: "Server 1", url: "", type: "hls", mimeType: "application/x-mpegURL", watermarkEnabled: false }]);
     setEditingChannel(null);
   };
 
@@ -636,6 +692,7 @@ export default function ChannelsPage() {
               url: urlStr,
               type: isDash ? 'dash' : (isTs ? 'ts' : (s.type || 'hls')),
               mimeType: s.mimeType || (isDash ? 'application/dash+xml' : (isTs ? 'video/mp2t' : 'application/x-mpegURL')),
+              watermarkEnabled: typeof s.watermarkEnabled === "boolean" ? s.watermarkEnabled : Boolean(ch.watermarkEnabled),
               userAgent: s.userAgent || s.headers?.['User-Agent'] || "",
               referrer: s.referrer || s.headers?.Referer || "",
               headers: s.headers ? { ...s.headers } : {},
@@ -649,7 +706,7 @@ export default function ChannelsPage() {
               } : {})
             };
           })
-        : [{ name: "Server 1", url: "", type: "hls", mimeType: "application/x-mpegURL" }]
+        : [{ name: "Server 1", url: "", type: "hls", mimeType: "application/x-mpegURL", watermarkEnabled: Boolean(ch.watermarkEnabled) }]
     );
     setIsModalOpen(true);
   };
@@ -712,7 +769,11 @@ export default function ChannelsPage() {
   const tsChannelsCount = channels.filter(isTsChannel).length;
   const wmOnCount = channels.filter((c) => Boolean(c.watermarkEnabled)).length;
   const wmOffCount = channels.length - wmOnCount;
-  const missingWmFieldCount = channels.filter((c) => typeof c.watermarkEnabled !== "boolean").length;
+  const missingWmFieldCount = channels.filter(
+    (c) =>
+      typeof c.watermarkEnabled !== "boolean" ||
+      (c.sources || []).some((s) => typeof s.watermarkEnabled !== "boolean")
+  ).length;
 
   const sortedChannelsList = [...channels]
     .filter((c) => c.name.toLowerCase().includes(search.toLowerCase()))
@@ -727,7 +788,7 @@ export default function ChannelsPage() {
   const addSource = () => {
     setSources(prev => [
       ...prev,
-      { name: `Server ${prev.length + 1}`, url: "", type: "hls", mimeType: "application/x-mpegURL" }
+      { name: `Server ${prev.length + 1}`, url: "", type: "hls", mimeType: "application/x-mpegURL", watermarkEnabled: false }
     ]);
   };
 
@@ -1150,18 +1211,18 @@ export default function ChannelsPage() {
                   <div
                     onClick={(e) => e.stopPropagation()}
                     className={cn(
-                      "flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition-colors",
+                      "flex items-center justify-between gap-2 px-3 py-2 rounded-lg border transition-colors",
                       wmOn
                         ? "bg-emerald-500/10 border-emerald-500/35"
-                        : "bg-secondary/40 border-border/60"
+                        : "bg-secondary/40 border-border"
                     )}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <Stamp className={cn("w-3.5 h-3.5 shrink-0", wmOn ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")} />
-                      <span className="text-xs font-bold text-foreground truncate">Watermark</span>
+                      <span className="text-xs font-semibold text-foreground truncate">Watermark</span>
                       <span
                         className={cn(
-                          "text-[10px] font-extrabold px-1.5 py-0.5 rounded uppercase",
+                          "text-[10px] font-semibold px-1.5 py-0.5 rounded uppercase",
                           wmOn
                             ? "bg-emerald-600 text-white keep-white"
                             : "bg-muted text-muted-foreground"
@@ -1180,6 +1241,58 @@ export default function ChannelsPage() {
                       />
                     </div>
                   </div>
+
+                  {/* Per-Source Watermark ON / OFF Controls */}
+                  {Array.isArray(channel.sources) && channel.sources.length > 0 && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="rounded-lg border border-border divide-y divide-border overflow-hidden bg-background/50"
+                    >
+                      {channel.sources.map((src, sIdx) => {
+                        const srcWmOn =
+                          typeof src.watermarkEnabled === "boolean"
+                            ? src.watermarkEnabled
+                            : wmOn;
+                        const srcKey = `${channel.id}:${sIdx}`;
+                        const isTogglingSrc = Boolean(togglingSourceWmKeys[srcKey]);
+                        const srcName = src.name || `Server ${sIdx + 1}`;
+                        return (
+                          <div
+                            key={sIdx}
+                            className="flex items-center justify-between gap-2 px-2.5 py-1.5"
+                          >
+                            <div className="flex items-center gap-1.5 min-w-0 text-[11px]">
+                              <span className="font-medium text-foreground truncate">{srcName}</span>
+                              <span className="text-muted-foreground uppercase font-mono text-[10px] shrink-0">
+                                · {(src.type || "hls").toUpperCase()}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span
+                                className={cn(
+                                  "text-[10px] font-medium font-mono",
+                                  srcWmOn
+                                    ? "text-emerald-700 dark:text-emerald-400"
+                                    : "text-muted-foreground"
+                                )}
+                              >
+                                {isTogglingSrc ? "..." : srcWmOn ? "ON" : "OFF"}
+                              </span>
+                              <Switch
+                                checked={srcWmOn}
+                                disabled={isTogglingSrc}
+                                onCheckedChange={(checked) =>
+                                  handleToggleSourceWatermark(channel, sIdx, checked)
+                                }
+                                aria-label={`Toggle watermark for ${channel.name} ${srcName}`}
+                                className="scale-75 origin-right"
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             );
@@ -1351,17 +1464,37 @@ export default function ChannelsPage() {
                 </div>
                 {sources.map((src, idx) => (
                   <div key={idx} className="p-4 border border-border/40 rounded-xl space-y-4 bg-secondary/10 relative">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-primary/20 text-primary text-[11px] font-bold flex items-center justify-center">
+                        <span className="w-5 h-5 rounded-full bg-primary/15 text-primary text-[11px] font-semibold flex items-center justify-center">
                           {idx + 1}
                         </span>
-                        <p className="text-xs font-bold uppercase text-foreground">
+                        <p className="text-xs font-semibold uppercase text-foreground">
                           {src.name || `Server ${idx + 1}`}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1.5 mr-1">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex items-center gap-1.5">
+                          <Stamp className={cn("w-3.5 h-3.5", src.watermarkEnabled ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")} />
+                          <span className="text-xs font-medium text-foreground">
+                            Watermark
+                          </span>
+                          <span
+                            className={cn(
+                              "text-[10px] font-mono font-semibold",
+                              src.watermarkEnabled ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"
+                            )}
+                          >
+                            {src.watermarkEnabled ? "ON" : "OFF"}
+                          </span>
+                          <Switch
+                            checked={Boolean(src.watermarkEnabled)}
+                            onCheckedChange={(checked) => updateSource(idx, { watermarkEnabled: checked })}
+                            aria-label={`Toggle watermark for source ${idx + 1}`}
+                            className="scale-90"
+                          />
+                        </div>
+                        <div className="flex items-center gap-1.5">
                           <Checkbox id={`drm-${idx}`} checked={!!src.drm} onCheckedChange={(checked) => toggleDrm(idx, checked as boolean)} />
                           <label htmlFor={`drm-${idx}`} className="text-xs font-medium cursor-pointer">DRM / ClearKey</label>
                         </div>

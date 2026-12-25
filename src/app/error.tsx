@@ -8,11 +8,19 @@ export default function Error({
   reset,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  reset?: () => void;
 }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
+
+  const handleRetry = () => {
+    if (typeof reset === 'function') {
+      reset();
+    } else {
+      window.location.reload();
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground p-4">
@@ -22,7 +30,7 @@ export default function Error({
         <p className="text-muted-foreground text-sm">
           An unexpected error occurred. Please try again.
         </p>
-        <Button onClick={() => reset()} className="gap-2">
+        <Button onClick={handleRetry} className="gap-2">
           Try again
         </Button>
       </div>

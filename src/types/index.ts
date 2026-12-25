@@ -80,6 +80,7 @@ export interface ChannelSource {
   url: string;
   type: 'hls' | 'dash' | 'm3u8' | 'ts';
   mimeType?: string;
+  watermarkEnabled?: boolean;
   userAgent?: string;
   referrer?: string;
   headers?: Record<string, string>;

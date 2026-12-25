@@ -5,8 +5,16 @@ export default function GlobalError({
   reset,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  reset?: () => void;
 }) {
+  const handleRetry = () => {
+    if (typeof reset === 'function') {
+      reset();
+    } else {
+      window.location.reload();
+    }
+  };
+
   return (
     <html lang="en" className="dark">
       <body className="bg-background text-foreground">
@@ -18,7 +26,7 @@ export default function GlobalError({
               A fatal error occurred while loading the application.
             </p>
             <button
-              onClick={() => reset()}
+              onClick={handleRetry}
               className="px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm font-medium"
             >
               Try again

@@ -242,7 +242,8 @@ export default function PlaylistsPage() {
               name: "Server 1",
               url: (item.url || "").trim(),
               type: isDash ? 'dash' : (isTs ? 'ts' : (item.type || 'hls')),
-              mimeType: item.mimeType || (isDash ? 'application/dash+xml' : (isTs ? 'video/mp2t' : 'application/x-mpegURL'))
+              mimeType: item.mimeType || (isDash ? 'application/dash+xml' : (isTs ? 'video/mp2t' : 'application/x-mpegURL')),
+              watermarkEnabled: false
             };
 
             if (item.user_agent && typeof item.user_agent === 'string' && item.user_agent.trim()) {
@@ -436,7 +437,14 @@ export default function PlaylistsPage() {
 
   const handleToggleImportedWatermark = async (channel: Channel, nextEnabled: boolean) => {
     try {
-      await updateDoc(doc(db, "channels", channel.id), { watermarkEnabled: nextEnabled });
+      const updatedSources = (channel.sources || []).map((s) => ({
+        ...s,
+        watermarkEnabled: nextEnabled,
+      }));
+      await updateDoc(doc(db, "channels", channel.id), {
+        watermarkEnabled: nextEnabled,
+        ...(updatedSources.length > 0 ? { sources: updatedSources } : {}),
+      });
       toast({
         title: nextEnabled ? "Watermark ON" : "Watermark OFF",
         description: `${channel.name} watermark saved to Firebase.`,

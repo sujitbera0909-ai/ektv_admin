@@ -76,7 +76,7 @@ export async function GET(request: Request) {
       const tvgLogo = channel.logoUrl || channel.img || '';
       const groupTitle = (channel.category || 'General').replace(/"/g, '');
       const channelDisplayName = channel.name || 'Channel';
-      const watermarkAttr = channel.watermarkEnabled ? '1' : '0';
+      const watermarkAttr = (source.watermarkEnabled ?? channel.watermarkEnabled) ? '1' : '0';
 
       // #EXTINF line
       m3uContent += `#EXTINF:-1 tvg-id="${tvgId}" tvg-name="${tvgName}" tvg-logo="${tvgLogo}" group-title="${groupTitle}" watermark="${watermarkAttr}",${channelDisplayName}\n`;
